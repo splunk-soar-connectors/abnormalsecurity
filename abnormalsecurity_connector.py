@@ -53,7 +53,10 @@ class AbnormalSecurityConnector(BaseConnector):
         self._basic_auth_token = config[ABNORMAL_AUTHORIZATION_TOKEN]
 
         # The headers, initialize them here once and use them for all other REST calls
-        self._headers = {"Content-Type": "application/json", "Authorization": f"Bearer {self._basic_auth_token}"}
+        self._headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {self._basic_auth_token}",
+        }
 
         return phantom.APP_SUCCESS
 
@@ -65,10 +68,14 @@ class AbnormalSecurityConnector(BaseConnector):
         try:
             normalized_value = str(UUID(value))
         except (AttributeError, TypeError, ValueError):
-            return action_result.set_status(phantom.APP_ERROR, f"Invalid {name}: expected a UUID"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Invalid {name}: expected a UUID"
+            ), None
 
         if normalized_value != value.lower():
-            return action_result.set_status(phantom.APP_ERROR, f"Invalid {name}: expected a canonical UUID"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Invalid {name}: expected a canonical UUID"
+            ), None
 
         return phantom.APP_SUCCESS, normalized_value
 
@@ -76,20 +83,27 @@ class AbnormalSecurityConnector(BaseConnector):
         if parameter is not None:
             try:
                 if not float(parameter).is_integer():
-                    return action_result.set_status(phantom.APP_ERROR, ABNORMAL_INVALID_INTEGER_MSG.format(key=key)), None
+                    return action_result.set_status(
+                        phantom.APP_ERROR, ABNORMAL_INVALID_INTEGER_MSG.format(key=key)
+                    ), None
 
                 parameter = int(parameter)
             except Exception as ex:
                 return action_result.set_status(
-                    phantom.APP_ERROR, f"{ABNORMAL_INVALID_INTEGER_MSG.format(key=key)}: {self._get_error_message_from_exception(ex)}"
+                    phantom.APP_ERROR,
+                    f"{ABNORMAL_INVALID_INTEGER_MSG.format(key=key)}: {self._get_error_message_from_exception(ex)}",
                 ), None
 
             if key == "Limit" and parameter == -1:
                 return phantom.APP_SUCCESS, parameter
             if parameter < 0:
-                return action_result.set_status(phantom.APP_ERROR, ABNORMAL_INVALID_INTEGER_MSG.format(key=key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, ABNORMAL_INVALID_INTEGER_MSG.format(key=key)
+                ), None
             if not allow_zero and parameter == 0:
-                return action_result.set_status(phantom.APP_ERROR, ABNORMAL_INVALID_INTEGER_MSG.format(key=key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, ABNORMAL_INVALID_INTEGER_MSG.format(key=key)
+                ), None
 
         return phantom.APP_SUCCESS, parameter
 
@@ -103,7 +117,12 @@ class AbnormalSecurityConnector(BaseConnector):
         if response.status_code == 200 or response.status_code == 204:
             return RetVal(phantom.APP_SUCCESS, f"Status code: {response.status_code}")
 
-        return RetVal(action_result.set_status(phantom.APP_ERROR, ABNORMAL_ERR_EMPTY_RESPONSE.format(code=response.status_code)), None)
+        return RetVal(
+            action_result.set_status(
+                phantom.APP_ERROR, ABNORMAL_ERR_EMPTY_RESPONSE.format(code=response.status_code)
+            ),
+            None,
+        )
 
     def _process_html_response(self, response, action_result):
         # An html response, treat it like an error
@@ -131,14 +150,21 @@ class AbnormalSecurityConnector(BaseConnector):
         try:
             resp_json = r.json()
         except Exception as e:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Unable to parse JSON response. Error: {e!s}"), None)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Unable to parse JSON response. Error: {e!s}"
+                ),
+                None,
+            )
 
         # Please specify the status codes here
         if 200 <= r.status_code < 399:
             return RetVal(phantom.APP_SUCCESS, resp_json)
 
         # You should process the error returned in the json
-        message = "Error from server. Status Code: {} Data from server: {}".format(r.status_code, r.text.replace("{", "{{").replace("}", "}}"))
+        message = "Error from server. Status Code: {} Data from server: {}".format(
+            r.status_code, r.text.replace("{", "{{").replace("}", "}}")
+        )
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
@@ -203,7 +229,16 @@ class AbnormalSecurityConnector(BaseConnector):
 
         return error_text
 
-    def _make_rest_call(self, action_result, endpoint, headers=None, params=None, data=None, json_data=None, method="get"):
+    def _make_rest_call(
+        self,
+        action_result,
+        endpoint,
+        headers=None,
+        params=None,
+        data=None,
+        json_data=None,
+        method="get",
+    ):
         """Function that makes the REST call to the app.
 
         :param endpoint: REST endpoint that needs to appended to the service address
@@ -226,13 +261,23 @@ class AbnormalSecurityConnector(BaseConnector):
         try:
             request_func = getattr(requests, method)
         except AttributeError:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json
+            )
 
         try:
-            resp_json = request_func(url, json=json_data, data=data, headers=headers, params=params, timeout=REQUEST_TIMEOUT)
+            resp_json = request_func(
+                url,
+                json=json_data,
+                data=data,
+                headers=headers,
+                params=params,
+                timeout=REQUEST_TIMEOUT,
+            )
         except Exception as e:
             return action_result.set_status(
-                phantom.APP_ERROR, f"Error connecting to server. Details: {self._get_error_message_from_exception(e)}"
+                phantom.APP_ERROR,
+                f"Error connecting to server. Details: {self._get_error_message_from_exception(e)}",
             ), resp_json
 
         return self._process_response(resp_json, action_result)
@@ -294,7 +339,9 @@ class AbnormalSecurityConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return action_result.get_status()
         threat_id = quote(threat_id, safe="")
-        resp = self._paginator(action_result, f"{ABNORMAL_GET_THREATS}/{threat_id}", param, "messages")
+        resp = self._paginator(
+            action_result, f"{ABNORMAL_GET_THREATS}/{threat_id}", param, "messages"
+        )
         if resp is None:
             return action_result.get_status()
 
@@ -340,7 +387,9 @@ class AbnormalSecurityConnector(BaseConnector):
 
         self.debug_print("Action created for update status")
         action_result.add_data(resp)
-        return action_result.set_status(phantom.APP_SUCCESS, "Created action for update threat status successfully")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Created action for update threat status successfully"
+        )
 
     def _handle_get_threat_status(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
@@ -412,7 +461,9 @@ def main():
     argparser.add_argument("input_test_json", help="Input Test JSON file")
     argparser.add_argument("-u", "--username", help="username", required=False)
     argparser.add_argument("-p", "--password", help="password", required=False)
-    argparser.add_argument("-v", "--verify", action="store_true", help="verify", required=False, default=False)
+    argparser.add_argument(
+        "-v", "--verify", action="store_true", help="verify", required=False, default=False
+    )
 
     args = argparser.parse_args()
     session_id = None
@@ -445,7 +496,9 @@ def main():
             headers["Referer"] = login_url
 
             print("Logging into Platform to get the session id")
-            r2 = requests.post(login_url, verify=verify, data=data, headers=headers, timeout=REQUEST_TIMEOUT)
+            r2 = requests.post(
+                login_url, verify=verify, data=data, headers=headers, timeout=REQUEST_TIMEOUT
+            )
             session_id = r2.cookies["sessionid"]
         except Exception as e:
             print("Unable to get session id from the platform. Error: " + str(e))
