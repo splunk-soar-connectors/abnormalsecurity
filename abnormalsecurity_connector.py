@@ -26,7 +26,7 @@ from phantom.action_result import ActionResult
 from phantom.base_connector import BaseConnector
 
 # Usage of the consts file is recommended
-from abnormalsecurity_consts import *
+import abnormalsecurity_consts as consts
 
 
 class RetVal(tuple):
@@ -49,8 +49,8 @@ class AbnormalSecurityConnector(BaseConnector):
         config = self.get_config()
 
         # Base URL
-        self._base_url = config[ABNORMAL_JSON_URL_OAuth].rstrip("/").replace("\\", "/")
-        self._basic_auth_token = config[ABNORMAL_AUTHORIZATION_TOKEN]
+        self._base_url = config[consts.ABNORMAL_JSON_URL_OAuth].rstrip("/").replace("\\", "/")
+        self._basic_auth_token = config[consts.ABNORMAL_AUTHORIZATION_TOKEN]
 
         # The headers, initialize them here once and use them for all other REST calls
         self._headers = {
@@ -84,25 +84,25 @@ class AbnormalSecurityConnector(BaseConnector):
             try:
                 if not float(parameter).is_integer():
                     return action_result.set_status(
-                        phantom.APP_ERROR, ABNORMAL_INVALID_INTEGER_MSG.format(key=key)
+                        phantom.APP_ERROR, consts.ABNORMAL_INVALID_INTEGER_MSG.format(key=key)
                     ), None
 
                 parameter = int(parameter)
             except Exception as ex:
                 return action_result.set_status(
                     phantom.APP_ERROR,
-                    f"{ABNORMAL_INVALID_INTEGER_MSG.format(key=key)}: {self._get_error_message_from_exception(ex)}",
+                    f"{consts.ABNORMAL_INVALID_INTEGER_MSG.format(key=key)}: {self._get_error_message_from_exception(ex)}",
                 ), None
 
             if key == "Limit" and parameter == -1:
                 return phantom.APP_SUCCESS, parameter
             if parameter < 0:
                 return action_result.set_status(
-                    phantom.APP_ERROR, ABNORMAL_INVALID_INTEGER_MSG.format(key=key)
+                    phantom.APP_ERROR, consts.ABNORMAL_INVALID_INTEGER_MSG.format(key=key)
                 ), None
             if not allow_zero and parameter == 0:
                 return action_result.set_status(
-                    phantom.APP_ERROR, ABNORMAL_INVALID_INTEGER_MSG.format(key=key)
+                    phantom.APP_ERROR, consts.ABNORMAL_INVALID_INTEGER_MSG.format(key=key)
                 ), None
 
         return phantom.APP_SUCCESS, parameter
@@ -119,7 +119,8 @@ class AbnormalSecurityConnector(BaseConnector):
 
         return RetVal(
             action_result.set_status(
-                phantom.APP_ERROR, ABNORMAL_ERR_EMPTY_RESPONSE.format(code=response.status_code)
+                phantom.APP_ERROR,
+                consts.ABNORMAL_ERR_EMPTY_RESPONSE.format(code=response.status_code),
             ),
             None,
         )
@@ -209,7 +210,7 @@ class AbnormalSecurityConnector(BaseConnector):
         """
 
         error_code = None
-        error_msg = ABNORMAL_ERR_MSG_UNAVAILABLE
+        error_msg = consts.ABNORMAL_ERR_MSG_UNAVAILABLE
 
         self.error_print(f"Traceback: {traceback.format_stack()}")
         try:
@@ -272,7 +273,7 @@ class AbnormalSecurityConnector(BaseConnector):
                 data=data,
                 headers=headers,
                 params=params,
-                timeout=REQUEST_TIMEOUT,
+                timeout=consts.REQUEST_TIMEOUT,
             )
         except Exception as e:
             return action_result.set_status(
@@ -320,7 +321,7 @@ class AbnormalSecurityConnector(BaseConnector):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        resp = self._paginator(action_result, ABNORMAL_GET_THREATS, param, "threats")
+        resp = self._paginator(action_result, consts.ABNORMAL_GET_THREATS, param, "threats")
         if resp is None:
             return action_result.get_status()
 
@@ -340,7 +341,7 @@ class AbnormalSecurityConnector(BaseConnector):
             return action_result.get_status()
         threat_id = quote(threat_id, safe="")
         resp = self._paginator(
-            action_result, f"{ABNORMAL_GET_THREATS}/{threat_id}", param, "messages"
+            action_result, f"{consts.ABNORMAL_GET_THREATS}/{threat_id}", param, "messages"
         )
         if resp is None:
             return action_result.get_status()
@@ -356,7 +357,7 @@ class AbnormalSecurityConnector(BaseConnector):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        resp = self._paginator(action_result, ABNORMAL_GET_ABUSE_MAILBOX, param, "campaigns")
+        resp = self._paginator(action_result, consts.ABNORMAL_GET_ABUSE_MAILBOX, param, "campaigns")
         if resp is None:
             return action_result.get_status()
 
@@ -377,7 +378,7 @@ class AbnormalSecurityConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return action_result.get_status()
         threat_id = quote(threat_id, safe="")
-        endpoint = f"{ABNORMAL_GET_THREATS}/{threat_id}"
+        endpoint = f"{consts.ABNORMAL_GET_THREATS}/{threat_id}"
 
         data = {"action": action_status}
 
@@ -403,7 +404,7 @@ class AbnormalSecurityConnector(BaseConnector):
             return action_result.get_status()
         threat_id = quote(threat_id, safe="")
         action_id = quote(action_id, safe="")
-        endpoint = f"{ABNORMAL_GET_THREATS}/{threat_id}/{ABNORMAL_GET_ACTION_STATUS}/{action_id}"
+        endpoint = f"{consts.ABNORMAL_GET_THREATS}/{threat_id}/{consts.ABNORMAL_GET_ACTION_STATUS}/{action_id}"
         ret_val, resp = self._make_rest_call(action_result, endpoint)
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -420,7 +421,9 @@ class AbnormalSecurityConnector(BaseConnector):
 
         self.save_progress("Connecting to endpoint")
         # make rest call
-        ret_val, _response = self._make_rest_call(action_result, ABNORMAL_GET_THREATS, params=param)
+        ret_val, _response = self._make_rest_call(
+            action_result, consts.ABNORMAL_GET_THREATS, params=param
+        )
 
         if phantom.is_fail(ret_val):
             self.save_progress("Test Connectivity Failed")
@@ -483,7 +486,7 @@ def main():
             login_url = AbnormalSecurityConnector._get_phantom_base_url() + "/login"
 
             print("Accessing the Login page")
-            r = requests.get(login_url, verify=verify, timeout=REQUEST_TIMEOUT)
+            r = requests.get(login_url, verify=verify, timeout=consts.REQUEST_TIMEOUT)
             csrftoken = r.cookies["csrftoken"]
 
             data = dict()
@@ -497,7 +500,7 @@ def main():
 
             print("Logging into Platform to get the session id")
             r2 = requests.post(
-                login_url, verify=verify, data=data, headers=headers, timeout=REQUEST_TIMEOUT
+                login_url, verify=verify, data=data, headers=headers, timeout=consts.REQUEST_TIMEOUT
             )
             session_id = r2.cookies["sessionid"]
         except Exception as e:
