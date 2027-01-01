@@ -1,4 +1,4 @@
-# File: abnormalsecurity_connector.py
+# This source file is abnormalsecurity_connector.py.
 #
 # Copyright (c) 2022-2026 Splunk Inc.
 #
